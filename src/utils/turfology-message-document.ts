@@ -25,11 +25,11 @@ export function openMessageDocument(message: MessageDocument, print = false): bo
     csp.httpEquiv = 'Content-Security-Policy';
     const remoteBlocked = message.html.includes(REMOTE_IMAGES_BLOCKED_MARKER);
     const imageSources = remoteBlocked ? 'data: blob:' : 'data: blob: https: http:';
-    csp.content = `default-src 'none'; style-src 'unsafe-inline'; img-src ${imageSources}; font-src data:; base-uri 'none'; form-action 'none'`;
+    csp.content = `default-src 'none'; style-src 'unsafe-inline'; img-src ${imageSources}; font-src 'self' data:; base-uri 'none'; form-action 'none'`;
     doc.head.appendChild(csp);
     doc.title = message.subject;
     const style = doc.createElement('style');
-    style.textContent = 'html{background:white;color:#111;font:15px/1.5 Arial,sans-serif}body{margin:24px auto;max-width:950px;padding:0 24px}h1{font-size:22px;overflow-wrap:anywhere}header{border-bottom:1px solid #ccc;padding-bottom:16px;margin-bottom:24px}header p{margin:4px 0;overflow-wrap:anywhere}article{overflow-wrap:anywhere}img,table{max-width:100%}pre{white-space:pre-wrap}button{padding:8px 16px;cursor:pointer;margin-right:8px}@media print{nav{display:none}body{margin:0;padding:0;max-width:none}img{break-inside:avoid}}';
+    style.textContent = 'html{background:white;color:#111;font:15px/1.5 Arial,sans-serif}body{margin:24px auto;max-width:950px;padding:0 24px}h1{font-size:22px;overflow-wrap:anywhere}header{border-bottom:1px solid #ccc;padding-bottom:16px;margin-bottom:24px}header p{margin:4px 0;overflow-wrap:anywhere}article{overflow-wrap:anywhere}img,table{max-width:100%}pre{white-space:pre-wrap}button{padding:8px 16px;cursor:pointer;margin-right:8px}@font-face{font-family:"Turfology Ad Lib";src:url("/fonts/turf-wordmark.woff2") format("woff2");font-weight:400;font-display:swap} @page{margin:0.8in 0.5in 0.65in;@top-center{content:"Turfology";font-family:"Turfology Ad Lib",sans-serif;font-size:24pt;font-weight:400;color:#000}@bottom-left{content:"Turfology";font-family:"Turfology Ad Lib",sans-serif;font-size:12pt;color:#000}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:10pt Arial,sans-serif;color:#000}} @media print{nav{display:none}html,body{margin:0!important;padding:0!important;max-width:none!important}header{margin-bottom:12px;break-after:auto}article,article table,article tbody,article tr,article td,article div{break-inside:auto!important;page-break-inside:auto!important;break-before:auto!important;break-after:auto!important}article img{max-width:100%!important;max-height:6.4in!important;height:auto!important;object-fit:contain;break-inside:avoid}article{print-color-adjust:exact;-webkit-print-color-adjust:exact}}';
     doc.head.appendChild(style);
     const nav = doc.createElement('nav');
     for (const [label, action] of [['Print', () => popup.print()], ['Close', () => popup.close()]] as const) {
@@ -67,13 +67,14 @@ export function openMessageDocument(message: MessageDocument, print = false): bo
     }
     doc.body.appendChild(article);
     popup.focus();
+    const fontReady = doc.fonts.load('24pt "Turfology Ad Lib"').catch(() => []);
     if (print) {
       const images = Array.from(article.querySelectorAll('img'));
       const ready = Promise.all(images.map((img) => img.complete ? Promise.resolve() : new Promise<void>((resolve) => {
         img.addEventListener('load', () => resolve(), {once:true});
         img.addEventListener('error', () => resolve(), {once:true});
       })));
-      Promise.race([ready, new Promise<void>((resolve) => setTimeout(resolve, 10000))]).then(() => {
+      Promise.race([Promise.all([ready, fontReady]), new Promise<void>((resolve) => setTimeout(resolve, 10000))]).then(() => {
         if (!popup.closed) popup.print();
       });
     }
