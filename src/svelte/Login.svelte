@@ -227,7 +227,7 @@
 
   <Card.Root class="w-[92%] max-w-[480px]">
     <Card.Header class="items-center text-center">
-      <Card.Title class="text-5xl font-extrabold tracking-tight text-black dark:text-white">Turfology</Card.Title>
+      <Card.Title class="text-5xl text-black dark:text-white"><span class="turfology-wordmark">Turfology</span></Card.Title>
     </Card.Header>
 
     <Card.Content>
@@ -324,3 +324,19 @@
     }}
   />
 {/if}
+
+<style>
+  @font-face {
+    font-family: "Turfology Ad Lib";
+    src: url("/fonts/turf-wordmark.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  .turfology-wordmark {
+    font-family: "Turfology Ad Lib", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+  }
+</style>
