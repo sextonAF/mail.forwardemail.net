@@ -17,20 +17,14 @@ const SENT_NAMES_PRIORITY = ['SENT MAIL', 'SENT ITEMS', 'SENT'];
  * @param {Array|null} folderList - Optional list of folder objects to search
  */
 export const resolveSentFolder = (account = null, folderList = null) => {
-  // This mailbox's historical Sent folder was confirmed by its owner.
-  // Keep routing stable even when the redundant test folder grows or counts are unavailable.
-  if (String(account || Local.get('email') || '').trim().toLowerCase() === 'sexton@turfologyal.com') return 'Sent';
+  const turfology = String(account || Local.get('email') || '').trim().toLowerCase().endsWith('@turfologyal.com');
   const preferred = getSentFolderPreference(account);
   if (Array.isArray(folderList) && folderList.length) {
-    // During the Turfology migration there can be a historical Sent folder
-    // and a newly created Sent Mail folder with only a test message.
-    // Only override ambiguous routing when both server totals are known.
-    const candidates = folderList.filter((f) =>
-      ['SENT', 'SENT MAIL'].includes(String(f.path || '').trim().toUpperCase()));
-    if (String(account || Local.get('email') || '').toLowerCase().endsWith('@turfologyal.com') &&
-        candidates.length === 2 && candidates.every((f) => Number.isFinite(f.totalCount))) {
-      const ordered = [...candidates].sort((a, b) => b.totalCount - a.totalCount);
-      if (ordered[0].totalCount > 1 && ordered[1].totalCount <= 1) return ordered[0].path;
+    // Reuse the migrated Sent folder for every Turfology mailbox, regardless
+    // of which folder the server designates as special use.
+    if (turfology) {
+      const historical = folderList.find((f) => String(f.path || '').trim().toUpperCase() === 'SENT');
+      if (historical) return historical.path;
     }
     if (preferred && folderList.some((f) => f.path === preferred)) return preferred;
     // Strongest signal: IMAP specialUse flag
@@ -48,5 +42,5 @@ export const resolveSentFolder = (account = null, folderList = null) => {
     }
   }
 
-  return (!folderList?.length && preferred) || 'Sent';
+  return turfology ? 'Sent' : ((!folderList?.length && preferred) || 'Sent');
 };
