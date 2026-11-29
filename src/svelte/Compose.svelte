@@ -792,7 +792,11 @@
   let formatMenuRef = $state<HTMLElement | undefined>();
   let formatButtonRef = $state<HTMLElement | undefined>();
   let fontFamily = $state('default');
-  let fontSize = $state('16');
+  let fontSize = $state('12');
+  let customFontSize = $state('12');
+  let activeColorPalette = $state<'text' | 'highlight' | null>(null);
+  let customColor = $state('#000000');
+  let formattingSelection: { from: number; to: number } | null = null;
   let textColor = $state(
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
       ? /* Editor content colours, not UI chrome. These are serialised into the
@@ -817,7 +821,50 @@
     { value: '"Inconsolata", monospace', label: 'Inconsolata' },
   ];
 
-  const FONT_SIZES = ['12', '14', '16', '18', '20', '24', '32'];
+  const FONT_SIZES = ['8', '9', '10', '11', '12', '14', '16', '18', '20', '24', '28', '32', '36', '48', '60', '72'];
+  const COLOR_PALETTE = [
+    '#000000', '#333333', '#666666', '#999999', '#cccccc', '#ffffff',
+    '#800000', '#ff0000', '#ff6600', '#ffff00', '#008000', '#00cc00',
+    '#008080', '#00ffff', '#000080', '#0000ff', '#800080', '#ff00ff',
+    '#f4cccc', '#fce5cd', '#fff2cc', '#d9ead3', '#cfe2f3', '#ead1dc',
+    '#e06666', '#f6b26b', '#ffd966', '#93c47d', '#6fa8dc', '#c27ba0',
+    '#990000', '#b45f06', '#bf9000', '#38761d', '#1155cc', '#741b47',
+  ];
+  const HIGHLIGHT_PALETTE = ['#ffff00', '#fef08a', '#90ee90', '#00ffff', '#ff99cc', '#ffb366', '#c4b5fd', '#93c5fd', '#e5e7eb'];
+
+  const rememberFormattingSelection = () => {
+    if (editorView && !editorView.isDestroyed) {
+      const { from, to } = editorView.state.selection;
+      formattingSelection = { from, to };
+    }
+  };
+  const formattingChain = () => {
+    if (!editorView || editorView.isDestroyed) return null;
+    const chain = editorView.chain().focus();
+    const saved = formattingSelection;
+    formattingSelection = null;
+    if (saved) {
+      const max = editorView.state.doc.content.size;
+      if (saved.from >= 0 && saved.to <= max) chain.setTextSelection(saved);
+    }
+    return chain;
+  };
+  const openColorPalette = (kind: 'text' | 'highlight') => {
+    if (activeColorPalette === kind) {
+      activeColorPalette = null;
+      formattingSelection = null;
+      return;
+    }
+    rememberFormattingSelection();
+    customColor = kind === 'text' ? textColor : highlightColor;
+    activeColorPalette = kind;
+  };
+  const applyPaletteColor = (value: string) => {
+    const kind = activeColorPalette;
+    activeColorPalette = null;
+    if (kind === 'text') setTextColor(value);
+    else if (kind === 'highlight') setHighlightColor(value);
+  };
 
   const scheduleTimeOptions = Array.from({ length: 12 * 4 }, (_, idx) => {
     const hour12 = Math.floor(idx / 4) + 1;
@@ -1769,6 +1816,10 @@
     pendingReplyBody = '';
     replyPrefillData = null;
     expanded = true;
+    activeColorPalette = null;
+    formattingSelection = null;
+    fontSize = '12';
+    customFontSize = '12';
     setMinimized(false);
     setCompact(false);
     showFormatMenu = false;
@@ -2372,26 +2423,29 @@
   };
 
   const setFontSize = (value: string) => {
-    fontSize = value;
-    editorView
-      ?.chain()
-      .focus()
-      .setMark('textStyle', { fontSize: `${value}px` })
-      .run();
+    const size = Number(value.trim());
+    if (!Number.isFinite(size) || size < 1 || size > 72) {
+      customFontSize = fontSize;
+      return;
+    }
+    fontSize = String(size);
+    customFontSize = fontSize;
+    formattingChain()?.setMark('textStyle', { fontSize: `${size}pt` }).run();
   };
 
   const setTextColor = (value: string) => {
     textColor = value;
-    editorView?.chain().focus().setColor(value).run();
+    formattingChain()?.setColor(value).run();
   };
 
   const setHighlightColor = (value: string) => {
     highlightColor = value;
-    editorView?.chain().focus().setHighlight({ color: value }).run();
+    formattingChain()?.setHighlight({ color: value }).run();
   };
 
   const clearHighlight = () => {
-    editorView?.chain().focus().unsetHighlight().run();
+    activeColorPalette = null;
+    formattingChain()?.unsetHighlight().run();
   };
 
   const setAlignment = (value: 'left' | 'center' | 'right') => {
@@ -4520,53 +4574,82 @@
                 {/each}
               </Select.Content>
             </Select.Root>
-            <Select.Root type="single" bind:value={fontSize} onValueChange={(v) => setFontSize(v)}>
-              <Select.Trigger size="sm" class="h-8 px-2 text-xs">
-                {fontSize}px
-              </Select.Trigger>
-              <Select.Content>
-                {#each FONT_SIZES as size}
-                  <Select.Item value={size}>{size}px</Select.Item>
-                {/each}
-              </Select.Content>
-            </Select.Root>
+            <div class="flex items-center gap-1" title="Font size in points (1–72)">
+              <input
+                type="text" inputmode="decimal" maxlength="5"
+                class="h-8 w-16 border border-input bg-background px-1 text-xs"
+                aria-label="Custom font size in points"
+                bind:value={customFontSize}
+                onfocus={rememberFormattingSelection}
+                onkeydown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setFontSize(String(customFontSize ?? ''));
+                  }
+                }}
+                onchange={() => setFontSize(String(customFontSize ?? ''))}
+              />
+              <span class="text-xs text-muted-foreground">pt</span>
+              <Select.Root type="single" value={fontSize} onValueChange={(v) => setFontSize(v)}>
+                <Select.Trigger size="sm" class="h-8 w-7 px-1 text-xs" aria-label="Preset font sizes" onpointerdown={rememberFormattingSelection}>
+                  <span class="sr-only">Font sizes</span>
+                </Select.Trigger>
+                <Select.Content>
+                  {#each FONT_SIZES as size}
+                    <Select.Item value={size}>{size} pt</Select.Item>
+                  {/each}
+                </Select.Content>
+              </Select.Root>
+            </div>
 
             <Separator orientation="vertical" class="h-6 mx-1" />
 
-            <Tooltip.Root>
-              <Tooltip.Trigger>
-                <label class="relative cursor-pointer h-6 w-6 overflow-hidden">
-                  <span class="block h-6 w-6 border border-input" style="background: {textColor}"
-                  ></span>
-                  <input
-                    type="color"
-                    class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    style="min-width: 0; min-height: 0;"
-                    bind:value={textColor}
-                    oninput={(e) => setTextColor((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-              </Tooltip.Trigger>
-              <Tooltip.Content><p>Text color</p></Tooltip.Content>
-            </Tooltip.Root>
-            <Tooltip.Root>
-              <Tooltip.Trigger>
-                <label class="relative cursor-pointer h-6 w-6 overflow-hidden">
-                  <span
-                    class="block h-6 w-6 border border-input"
-                    style="background: {highlightColor}"
-                  ></span>
-                  <input
-                    type="color"
-                    class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    style="min-width: 0; min-height: 0;"
-                    bind:value={highlightColor}
-                    oninput={(e) => setHighlightColor((e.target as HTMLInputElement).value)}
-                  />
-                </label>
-              </Tooltip.Trigger>
-              <Tooltip.Content><p>Highlight color</p></Tooltip.Content>
-            </Tooltip.Root>
+            {#each ['text', 'highlight'] as kind}
+              <div class="relative flex items-center">
+                <button type="button"
+                  class="h-8 w-8 border border-input flex items-center justify-center hover:bg-accent"
+                  aria-label={kind === 'text' ? 'Apply text color' : 'Apply highlight'}
+                  title={kind === 'text' ? 'Apply current text color' : 'Apply current highlight color'}
+                  onpointerdown={(e) => { e.preventDefault(); rememberFormattingSelection(); }}
+                  onclick={() => {
+                    activeColorPalette = null;
+                    if (kind === 'text') setTextColor(textColor);
+                    else setHighlightColor(highlightColor);
+                  }}>
+                  <span class="h-5 w-5 border border-input" style:background={kind === 'text' ? textColor : highlightColor}></span>
+                </button>
+                <button type="button"
+                  class="h-8 w-6 border border-l-0 border-input hover:bg-accent flex items-center justify-center"
+                  aria-label={kind === 'text' ? 'Text color palette' : 'Highlight color palette'}
+                  aria-expanded={activeColorPalette === kind}
+                  onpointerdown={(e) => e.preventDefault()}
+                  onclick={() => openColorPalette(kind as 'text' | 'highlight')}>
+                  <ChevronDown class="h-3 w-3" />
+                </button>
+                {#if activeColorPalette === kind}
+                  <div class="absolute bottom-full left-0 mb-2 z-50 w-56 border border-border bg-popover p-3 shadow-lg text-popover-foreground">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold">{kind === 'text' ? 'Text color' : 'Highlight color'}</span>
+                      <button type="button" class="text-xs" aria-label="Close palette" onclick={() => { activeColorPalette = null; formattingSelection = null; }}><X class="h-4 w-4" /></button>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1.5">
+                      {#each (kind === 'text' ? COLOR_PALETTE : HIGHLIGHT_PALETTE) as swatch}
+                        <button type="button" class="h-7 w-7 border border-input hover:ring-2 hover:ring-primary" style:background={swatch} title={swatch} aria-label={`Apply color ${swatch}`} onpointerdown={(e) => e.preventDefault()} onclick={() => applyPaletteColor(swatch)}></button>
+                      {/each}
+                    </div>
+                    <div class="flex items-center gap-2 mt-3 pt-2 border-t border-border">
+                      <input type="color" aria-label="Custom RGB color" class="h-8 w-10 cursor-pointer" bind:value={customColor} />
+                      <span class="text-xs flex-1">Custom RGB</span>
+                      <button type="button" class="border border-input px-2 py-1 text-xs hover:bg-accent" onclick={() => applyPaletteColor(customColor)}>Apply</button>
+                    </div>
+                    <button type="button" class="mt-2 w-full border border-input px-2 py-1 text-xs hover:bg-accent" onclick={() => {
+                      if (kind === 'highlight') clearHighlight();
+                      else { activeColorPalette = null; formattingChain()?.unsetColor().run(); }
+                    }}>{kind === 'highlight' ? 'Remove highlight' : 'Reset text color'}</button>
+                  </div>
+                {/if}
+              </div>
+            {/each}
 
             <Separator orientation="vertical" class="h-6 mx-1" />
             <Tooltip.Root>
