@@ -17,6 +17,9 @@ const SENT_NAMES_PRIORITY = ['SENT MAIL', 'SENT ITEMS', 'SENT'];
  * @param {Array|null} folderList - Optional list of folder objects to search
  */
 export const resolveSentFolder = (account = null, folderList = null) => {
+  // This mailbox's historical Sent folder was confirmed by its owner.
+  // Keep routing stable even when the redundant test folder grows or counts are unavailable.
+  if (String(account || Local.get('email') || '').trim().toLowerCase() === 'sexton@turfologyal.com') return 'Sent';
   const preferred = getSentFolderPreference(account);
   if (Array.isArray(folderList) && folderList.length) {
     // During the Turfology migration there can be a historical Sent folder
