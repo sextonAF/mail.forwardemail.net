@@ -1,4 +1,5 @@
 import { sanitizeQuotedHtml, htmlToPlainText } from './sanitize.js';
+import { REMOTE_IMAGES_BLOCKED_MARKER } from './remote-images-marker';
 
 interface MessageDocument {
   subject: string;
@@ -12,7 +13,8 @@ interface MessageDocument {
 }
 
 // Build a read-only snapshot of the selected email. Never navigate the popup
-// to sender-provided URLs or insert raw HTML. Remote resources are blocked.
+// to sender-provided URLs or insert raw HTML. Respect the reader's existing
+// image permissions without restoring any blocked data-original-src attributes.
 export function openMessageDocument(message: MessageDocument, print = false): boolean {
   const popup = window.open('', '_blank', 'popup,width=1000,height=850,resizable=yes,scrollbars=yes');
   if (!popup) return false;
@@ -21,7 +23,9 @@ export function openMessageDocument(message: MessageDocument, print = false): bo
     const doc = popup.document;
     const csp = doc.createElement('meta');
     csp.httpEquiv = 'Content-Security-Policy';
-    csp.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'";
+    const remoteBlocked = message.html.includes(REMOTE_IMAGES_BLOCKED_MARKER);
+    const imageSources = remoteBlocked ? 'data: blob:' : 'data: blob: https: http:';
+    csp.content = `default-src 'none'; style-src 'unsafe-inline'; img-src ${imageSources}; font-src data:; base-uri 'none'; form-action 'none'`;
     doc.head.appendChild(csp);
     doc.title = message.subject;
     const style = doc.createElement('style');
@@ -56,7 +60,7 @@ export function openMessageDocument(message: MessageDocument, print = false): bo
       article.appendChild(pre);
     } else {
       // The compose sanitizer also removes active content and unsafe CSS.
-      article.innerHTML = sanitizeQuotedHtml(message.html, { blockRemoteImages: true, blockTrackingPixels: true });
+      article.innerHTML = sanitizeQuotedHtml(message.html, { blockRemoteImages: remoteBlocked, blockTrackingPixels: false });
       // A read-only snapshot must not provide navigation or forms.
       article.querySelectorAll('a').forEach((a) => a.removeAttribute('href'));
       article.querySelectorAll('form,iframe,object,embed,script,link,meta,base').forEach((el) => el.remove());
@@ -69,7 +73,7 @@ export function openMessageDocument(message: MessageDocument, print = false): bo
         img.addEventListener('load', () => resolve(), {once:true});
         img.addEventListener('error', () => resolve(), {once:true});
       })));
-      Promise.race([ready, new Promise<void>((resolve) => setTimeout(resolve, 1500))]).then(() => {
+      Promise.race([ready, new Promise<void>((resolve) => setTimeout(resolve, 10000))]).then(() => {
         if (!popup.closed) popup.print();
       });
     }
