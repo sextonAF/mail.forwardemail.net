@@ -18,9 +18,18 @@ const SENT_NAMES_PRIORITY = ['SENT MAIL', 'SENT ITEMS', 'SENT'];
  */
 export const resolveSentFolder = (account = null, folderList = null) => {
   const preferred = getSentFolderPreference(account);
-  if (preferred) return preferred;
-
   if (Array.isArray(folderList) && folderList.length) {
+    // During the Turfology migration there can be a historical Sent folder
+    // and a newly created Sent Mail folder with only a test message.
+    // Only override ambiguous routing when both server totals are known.
+    const candidates = folderList.filter((f) =>
+      ['SENT', 'SENT MAIL'].includes(String(f.path || '').trim().toUpperCase()));
+    if (String(account || Local.get('email') || '').toLowerCase().endsWith('@turfologyal.com') &&
+        candidates.length === 2 && candidates.every((f) => Number.isFinite(f.totalCount))) {
+      const ordered = [...candidates].sort((a, b) => b.totalCount - a.totalCount);
+      if (ordered[0].totalCount > 1 && ordered[1].totalCount <= 1) return ordered[0].path;
+    }
+    if (preferred && folderList.some((f) => f.path === preferred)) return preferred;
     // Strongest signal: IMAP specialUse flag
     const specialUseMatch = folderList.find((f) => f.specialUse === '\\Sent');
     if (specialUseMatch) return specialUseMatch.path;
@@ -36,5 +45,5 @@ export const resolveSentFolder = (account = null, folderList = null) => {
     }
   }
 
-  return 'Sent';
+  return (!folderList?.length && preferred) || 'Sent';
 };

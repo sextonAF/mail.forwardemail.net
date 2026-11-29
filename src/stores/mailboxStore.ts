@@ -34,6 +34,7 @@ import { sortMessages, normalizeSortDate, getMessageUidValue } from '../utils/me
 import { decodeMimeHeader } from '../utils/mime-utils.js';
 import { validateFolderName } from '../utils/folder-validation.ts';
 import { detectJunkFolder } from '../utils/junk-folder';
+import { resolveSentFolder } from '../utils/sent-folder.js';
 import { queueMutation, getQueuedMessageIds, mutationQueueCount } from '../utils/mutation-queue';
 import { flagChangeBody } from '../utils/message-changes';
 import { hasServerLabels } from '../workers/sync-pure';
@@ -2805,34 +2806,8 @@ const createMailboxStore = () => {
     return match?.path || 'Trash';
   };
 
-  const getSentFolderPath = () => {
-    // Check if user has set an account-specific custom sent folder
-    const currentAcct = Local.get('email') || 'default';
-    const customFolder = getEffectiveSettingValue('sent_folder', { account: currentAcct });
-
-    if (customFolder) {
-      return customFolder;
-    }
-
-    // Auto-detect from folder list
-    const list = get(folders) || [];
-
-    // Strongest signal: IMAP specialUse flag
-    const specialUseMatch = list.find((f) => f.specialUse === '\\Sent');
-    if (specialUseMatch) return specialUseMatch.path;
-
-    // Fall back to name-based detection
-    const match = list.find(
-      (f) =>
-        (f.path || '').toUpperCase() === 'SENT' ||
-        (f.name || '').toUpperCase() === 'SENT' ||
-        (f.path || '').toUpperCase() === 'SENT MAIL' ||
-        (f.name || '').toUpperCase() === 'SENT MAIL' ||
-        (f.path || '').toUpperCase() === 'SENT ITEMS' ||
-        (f.name || '').toUpperCase() === 'SENT ITEMS',
-    );
-    return match?.path || 'Sent';
-  };
+  const getSentFolderPath = () =>
+    resolveSentFolder(Local.get('email') || 'default', get(folders) || []);
 
   // Surface a just-sent message in Sent immediately, without waiting for the
   // backend indexer (10-30s) to make it queryable. `raw` is the MessageCreate

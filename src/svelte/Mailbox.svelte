@@ -7277,7 +7277,7 @@
                           this={getFolderIcon(folder)}
                           class="h-5 w-5 text-fg-link shrink-0"
                         />
-                        <span class="truncate text-sm">{folder.name || folder.path}</span>
+                        <span class="truncate text-sm">{folder.path === sentFolderPath ? 'Sent' : (folder.name || folder.path)}</span>
                       </span>
 
                       {#if folder.count}
