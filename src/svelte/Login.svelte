@@ -6,18 +6,12 @@
   import * as Alert from '$lib/components/ui/alert';
   import * as Card from '$lib/components/ui/card';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-  import Play from '@lucide/svelte/icons/play';
   import QrCodeIcon from '@lucide/svelte/icons/qr-code';
   import ScanPairingCode from './components/ScanPairingCode.svelte';
   import { isTauriMobile } from '../utils/platform.js';
-  import { shouldHidePurchaseLinks } from '../utils/store-policy.js';
   import { signInWithAliasPassword } from '../utils/alias-sign-in';
   import { Local, Accounts } from '../utils/storage';
-  import { activateDemoMode, isDemoMode } from '../utils/demo-mode';
-  import { DEMO_EMAIL, DEMO_ALIAS_AUTH } from '../utils/demo-data';
 
-  // App Store and Google Play builds hide billing and sign-up links (store-policy.js).
-  const hidePurchaseLinks = shouldHidePurchaseLinks();
 
   interface Props {
     onSuccess?: (path: string) => void;
@@ -49,7 +43,9 @@
     if (getIsAddingAccount()) return '';
     return Local.get('email') || '';
   };
-  let email = $state(getInitialEmail());
+  const domain = '@turfologyal.com';
+  const localPart = (value: string) => value.trim().toLowerCase().endsWith(domain) ? value.trim().slice(0, -domain.length) : value;
+  let email = $state(localPart(getInitialEmail()));
   let password = $state('');
 
   // Guard to prevent multiple event listener attachments
@@ -70,7 +66,7 @@
       const params = new URLSearchParams(window.location.search);
       const emailParam = params.get('email');
       if (emailParam) {
-        email = emailParam;
+        email = localPart(emailParam);
         password = '';
       } else {
         clearFields();
@@ -79,7 +75,7 @@
     };
 
     const handlePrefillEmail = (e: Event) => {
-      email = (e as CustomEvent).detail || '';
+      email = localPart((e as CustomEvent).detail || '');
       syncAddAccountState();
     };
 
@@ -135,7 +131,6 @@
   let submitRequest = $state(false);
   let submitError = $state('');
   let submitErrorAdditional = $state('');
-  let demoLoading = $state(false);
 
   const submitButtonText = $derived(submitRequest ? 'Signing in...' : 'Sign In');
 
@@ -163,50 +158,6 @@
     onSuccess?.('/mailbox');
   };
 
-  /**
-   * Activate demo mode — sets up fake credentials and navigates to mailbox.
-   * No real API call is made; the demo interceptor in remote.js handles everything.
-   */
-  const handleTryDemo = () => {
-    if (demoLoading || submitRequest) return;
-
-    // Don't allow demo if user already has a real account logged in
-    if (hasActiveSession() && !isDemoMode()) {
-      submitError = 'Please sign out of your current account before trying the demo.';
-      return;
-    }
-
-    demoLoading = true;
-    submitError = '';
-    submitErrorAdditional = '';
-
-    try {
-      // Activate demo mode (sets sessionStorage flag)
-      activateDemoMode();
-
-      // Set up fake credentials so the app thinks we are logged in
-      Accounts.init();
-      Accounts.add(DEMO_EMAIL, { aliasAuth: DEMO_ALIAS_AUTH }, false); // session-only
-      Accounts.setActive(DEMO_EMAIL);
-
-      Local.set('email', DEMO_EMAIL);
-      Local.set('alias_auth', DEMO_ALIAS_AUTH);
-      Local.remove('api_token');
-
-      // Clear form fields
-      email = '';
-      password = '';
-
-      // Navigate to mailbox
-      onSuccess?.('/mailbox');
-    } catch (error) {
-      submitError = 'Failed to start demo. Please try again.';
-      console.error('[demo] Failed to activate demo mode:', error);
-    } finally {
-      demoLoading = false;
-    }
-  };
-
   const handleSubmit = async (event?: Event) => {
     event?.preventDefault?.();
     if (submitRequest) return;
@@ -218,8 +169,8 @@
       return;
     }
 
-    const trimmedEmail = (email || '').trim();
-    if (!trimmedEmail || !password) {
+    const username = localPart(email || '').trim();
+    if (!username || !password) {
       submitError = 'Please enter both email and password.';
       return;
     }
@@ -229,7 +180,8 @@
     submitErrorAdditional = '';
 
     try {
-      await signInWithAliasPassword(trimmedEmail, password, { staySignedIn: signMe });
+      if (username.includes('@')) throw new Error('Enter your Turfology username only.');
+      await signInWithAliasPassword(`${username}${domain}`, password, { staySignedIn: signMe });
 
       // Clear form fields after successful login
       email = '';
@@ -275,10 +227,7 @@
 
   <Card.Root class="w-[92%] max-w-[480px]">
     <Card.Header class="items-center text-center">
-      <div class="flex justify-center mb-4" aria-hidden="true">
-        <img src="/icons/favicon.svg" alt="Forward Email logo" class="h-20 w-20" />
-      </div>
-      <Card.Title class="text-3xl font-bold">Forward Email</Card.Title>
+      <Card.Title class="text-5xl font-extrabold tracking-tight text-black dark:text-white">Turfology</Card.Title>
     </Card.Header>
 
     <Card.Content>
@@ -290,14 +239,19 @@
         novalidate
         class="grid gap-4"
       >
-        <div class="grid gap-2">
+        <div class="flex items-center gap-2 rounded-md border border-input bg-background pr-3 focus-within:ring-2 focus-within:ring-ring">
           <Input
-            type="email"
-            placeholder="you@example.com"
+            type="text"
+            placeholder="Username"
             autocomplete="username"
+            autocapitalize="none"
+            spellcheck={false}
+            aria-label="Turfology username"
+            class="min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
             bind:value={email}
             required
           />
+          <span class="shrink-0 text-sm text-muted-foreground">{domain}</span>
         </div>
 
         <div class="grid gap-2">
@@ -335,29 +289,6 @@
         {/if}
       </form>
 
-      <div class="relative my-4">
-        <div class="absolute inset-0 flex items-center">
-          <span class="w-full border-t"></span>
-        </div>
-        <div class="relative flex justify-center text-xs uppercase">
-          <span class="bg-card px-2 text-muted-foreground">or</span>
-        </div>
-      </div>
-
-      <Button
-        variant="outline"
-        class="w-full"
-        disabled={demoLoading || submitRequest}
-        onclick={handleTryDemo}
-        data-testid="try-demo-btn"
-      >
-        <Play class="mr-2 h-4 w-4" />
-        {demoLoading ? 'Loading demo...' : 'Try Demo'}
-      </Button>
-      <p class="mt-2 text-center text-xs text-muted-foreground">
-        Explore the interface with sample data. No account required.
-      </p>
-
       {#if isTauriMobile}
         <Button
           variant="outline"
@@ -376,22 +307,6 @@
       {/if}
     </Card.Content>
 
-    <!-- App Store and Google Play builds may not link to sign-up outside the store. -->
-    {#if !hidePurchaseLinks}
-      <Card.Footer class="flex-col gap-1 text-center text-sm text-muted-foreground">
-        <span>
-          Don't have an account?
-          <a
-            class="text-fg-link underline-offset-4 hover:underline"
-            href="https://forwardemail.net"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Sign up
-          </a>
-        </span>
-      </Card.Footer>
-    {/if}
   </Card.Root>
 </div>
 
