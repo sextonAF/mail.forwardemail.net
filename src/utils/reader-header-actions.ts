@@ -28,14 +28,7 @@ const KNOWN = new Set<string>(READER_HEADER_ACTIONS.map((a) => a.id));
  * The Full Screen reader's bar as it was (Star, Archive, Delete, Mark read,
  * Move) plus Reply, which sat in the header beside it. Classic shows the same.
  */
-export const DEFAULT_READER_HEADER_ACTIONS: ReaderHeaderAction[] = [
-  'reply',
-  'archive',
-  'delete',
-  'toggleRead',
-  'move',
-  'star',
-];
+export const DEFAULT_READER_HEADER_ACTIONS: ReaderHeaderAction[] = READER_HEADER_ACTIONS.map((action) => action.id);
 
 /**
  * Turn whatever is stored into a list of known actions in the order above.

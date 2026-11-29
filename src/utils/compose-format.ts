@@ -67,5 +67,15 @@ export function editorHtmlForSending(html: string | null | undefined): string {
     if (!p.style.margin) p.style.margin = '0';
     if (!p.childNodes.length) p.append(doc.createElement('br'));
   });
-  return doc.body.innerHTML;
+  const fonts = [
+    ['Google Sans Code', 'google-sans-code', '100 900'],
+    ['Homemade Apple', 'homemade-apple', '400'],
+    ['Beth Ellen', 'beth-ellen', '400'],
+    ['Inconsolata', 'inconsolata', '200 900'],
+  ];
+  const used = fonts.filter(([name]) => Array.from(doc.body.querySelectorAll<HTMLElement>('[style]'))
+    .some((el) => el.style.fontFamily.toLowerCase().includes(name.toLowerCase())));
+  const css = used.map(([name, slug, weight]) =>
+    `@font-face{font-family:"${name}";src:url("https://mail.turfologyal.com/fonts/${slug}.ttf") format("truetype");font-style:normal;font-weight:${weight};font-display:swap}`).join('\n');
+  return (css ? '<style>' + css + '</style>' : '') + doc.body.innerHTML;
 }

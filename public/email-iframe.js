@@ -38,7 +38,7 @@
     }
   }
 
-  var STYLE_PROPS_TO_STRIP = ['color', 'background-color', 'background'];
+  var STYLE_PROPS_TO_STRIP = []; // Preserve sanitized sender formatting.
   // The later passes catch a document that measured before it had a layout
   // (it reports the 50px floor) and whose size never changed afterwards, so
   // nothing else would make it measure again.

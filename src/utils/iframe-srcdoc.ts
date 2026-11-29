@@ -225,105 +225,13 @@ function getResetStyles(): string {
 }
 
 function getAppearanceStyles(): string {
+  // Render formatted mail on a neutral white canvas in both themes, preserving
+  // sender-authored text colors, highlights and backgrounds.
   return `
-    /*
-     * Color Forcing Strategy:
-     * We use !important on ALL elements to ensure visibility regardless of
-     * inline styles in the email HTML. The embedded script also strips inline
-     * color/background styles, but CSS !important provides a fallback.
-     */
-
-    /* Light mode - neutral light background */
-    body.fe-iframe-light {
-      background: #ffffff !important;
-      color: #1f2937 !important;
-    }
-
-    /* Force light mode colors on all elements */
-    body.fe-iframe-light * {
-      color: #1f2937 !important;
-      background-color: transparent !important;
-    }
-
-    /* Preserve quote toggle button styling */
-    body.fe-iframe-light .fe-quote-toggle,
-    body.fe-iframe-light .fe-quote-dots,
-    body.fe-iframe-light .fe-quote-label {
-      color: #6b7280 !important;
-      background: #f3f4f6 !important;
-    }
-
-    body.fe-iframe-light a,
-    body.fe-iframe-light a * {
-      color: #3b82f6 !important;
-    }
-
-    body.fe-iframe-light blockquote,
-    body.fe-iframe-light blockquote * {
-      color: #6b7280 !important;
-    }
-
-    /* Dark mode — neutral grey surfaces mirroring tokens.css (.dark) so the
-       email body matches the reader pane (--color-panel) instead of the old
-       blue slate. See src/utils/dark-surface.ts. */
-    body.fe-iframe-dark {
-      background: ${DARK_SURFACE.panel} !important;
-      color: ${DARK_SURFACE.text} !important;
-    }
-
-    /* Force dark mode colors on ALL elements */
-    body.fe-iframe-dark * {
-      color: ${DARK_SURFACE.text} !important;
-      background-color: transparent !important;
-      border-color: ${DARK_SURFACE.border} !important;
-    }
-
-    /* Preserve quote toggle button styling */
-    body.fe-iframe-dark .fe-quote-toggle,
-    body.fe-iframe-dark .fe-quote-dots,
-    body.fe-iframe-dark .fe-quote-label {
-      color: ${DARK_SURFACE.textMuted} !important;
-      background: ${DARK_SURFACE.overlay} !important;
-    }
-
-    /* Slightly dimmer text for secondary content */
-    body.fe-iframe-dark .moz-signature,
-    body.fe-iframe-dark .gmail_signature,
-    body.fe-iframe-dark [data-smartmail="gmail_signature"],
-    body.fe-iframe-dark footer,
-    body.fe-iframe-dark small,
-    body.fe-iframe-dark .text-muted,
-    body.fe-iframe-dark code {
-      color: ${DARK_SURFACE.textMuted} !important;
-    }
-
-    body.fe-iframe-dark a,
-    body.fe-iframe-dark a * {
-      color: ${DARK_SURFACE.link} !important;
-    }
-
-    body.fe-iframe-dark blockquote,
-    body.fe-iframe-dark blockquote * {
-      color: ${DARK_SURFACE.textMuted} !important;
-      border-left-color: ${DARK_SURFACE.borderStrong} !important;
-    }
-
-    body.fe-iframe-dark table,
-    body.fe-iframe-dark th,
-    body.fe-iframe-dark td,
-    body.fe-iframe-dark tr {
-      border-color: ${DARK_SURFACE.border} !important;
-      background-color: transparent !important;
-    }
-
-    body.fe-iframe-dark hr {
-      border-color: ${DARK_SURFACE.border} !important;
-    }
-
-    /* Ensure images are visible (don't invert them) */
-    body.fe-iframe-dark img {
-      background-color: transparent !important;
-    }
+    body.fe-iframe-light, body.fe-iframe-dark { background: #fff; color: #1f2937; color-scheme: light; }
+    a { color: #2563eb; }
+    blockquote { color: #6b7280; border-left-color: #d1d5db; }
+    .fe-quote-toggle, .fe-quote-dots, .fe-quote-label { color: #6b7280; background: #f3f4f6; }
   `;
 }
 

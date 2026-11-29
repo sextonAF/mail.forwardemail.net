@@ -2544,28 +2544,6 @@
           </Card.Root>
         </div>
 
-        <!-- In-app account deletion (App Store 5.1.1(v) / Google Play). Distinct
-             from "Sign out", which only removes the account from this device. -->
-        <Card.Root>
-          <Card.Header>
-            <Card.Title class="flex items-center gap-2">
-              <AlertTriangle class="h-5 w-5 text-destructive" />
-              Delete account
-            </Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <p class="mb-4 text-sm text-muted-foreground">
-              Permanently delete your Forward Email account and all of its data. This opens your
-              account settings on forwardemail.net to confirm and complete deletion. This is
-              different from signing out and cannot be undone.
-            </p>
-            <Button variant="destructive" onclick={() => openExternal(ACCOUNT_DELETE_URL)}>
-              <ExternalLink class="mr-2 h-4 w-4" />
-              Delete account
-            </Button>
-          </Card.Content>
-        </Card.Root>
-
         {#if storageTotalValue > 0}
           <Card.Root>
             <Card.Header>
@@ -2587,16 +2565,7 @@
                   {formatStorageValue(storageUsedValue)} of {formatStorageValue(storageTotalValue)}
                 </div>
               </div>
-              <!-- App Store and Google Play builds may not link to outside purchases. -->
-              {#if !hidePurchaseLinks}
-                <Button
-                  variant="outline"
-                  class="mt-4"
-                  onclick={() => openExternal('https://forwardemail.net/my-account/billing')}
-                >
-                  Increase storage
-                </Button>
-              {/if}
+
             </Card.Content>
           </Card.Root>
         {/if}

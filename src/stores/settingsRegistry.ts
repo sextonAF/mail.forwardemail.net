@@ -277,7 +277,7 @@ export const SETTINGS_REGISTRY: Record<string, SettingDefinition> = {
     scope: SETTING_SCOPES.DEVICE,
     localKey: 'undo_send_delay',
     valueType: 'number',
-    defaultValue: 0,
+    defaultValue: 5000,
     localParse: (raw) => parseNumber(raw, 0),
     localSerialize: (value) => String(Number(value) || 0),
   },

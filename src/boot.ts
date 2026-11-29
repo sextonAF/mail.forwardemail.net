@@ -17,6 +17,23 @@ if (await loadDeviceKey({ create: true })) {
   sealExistingLocalStorage(isSensitiveLocalKey, isEncrypted);
 }
 
+// Apply Turfology's confirmed device defaults once, before settings stores mount.
+// Keep the marker outside the webmail prefix so signing out does not reset preferences.
+try {
+  if (localStorage.getItem('turfology:defaults:v1') !== 'done') {
+    const defaults = {
+      compose_plain_default: 'false', attachment_reminder: 'true',
+      default_reply_all: 'false', send_and_archive_default: 'false',
+      undo_send_delay: '5000', mark_read_delay: '0', reader_advance: 'list',
+      message_format: 'html', view_plain_text: 'false',
+      reader_header_actions: JSON.stringify(['reply','replyAll','forward','archive','reportSpam','delete','toggleRead','move','star']),
+    };
+    for (const [key, value] of Object.entries(defaults)) localStorage.setItem('webmail_' + key, value);
+    localStorage.setItem('fe:sidebar-bottom-collapsed', 'true');
+    localStorage.setItem('turfology:defaults:v1', 'done');
+  }
+} catch { /* storage may be unavailable */ }
+
 try {
   await import('./main');
 } catch (err) {

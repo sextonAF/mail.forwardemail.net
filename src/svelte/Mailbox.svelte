@@ -565,7 +565,7 @@
     ),
   );
   let sidebarBottomCollapsed = $state(
-    localStorage.getItem('fe:sidebar-bottom-collapsed') === 'true',
+    localStorage.getItem('fe:sidebar-bottom-collapsed') !== 'false',
   );
   let isSidebarResizing = $state(false);
   let sidebarRef: HTMLElement | null = null;

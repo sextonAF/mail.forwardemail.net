@@ -20,7 +20,7 @@ export const READER_ADVANCE_OPTIONS = [
 
 export type ReaderAdvance = (typeof READER_ADVANCE_OPTIONS)[number]['value'];
 
-export const DEFAULT_READER_ADVANCE: ReaderAdvance = 'auto';
+export const DEFAULT_READER_ADVANCE: ReaderAdvance = 'list';
 
 const KNOWN = new Set<string>(READER_ADVANCE_OPTIONS.map((option) => option.value));
 
