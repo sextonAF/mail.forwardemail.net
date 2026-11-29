@@ -233,7 +233,7 @@
   // its own. Null in the in-app (non-native) compose, which resolves normally.
   let nativeSentFolder = $state<string | null>(null);
   const visibility = writable(false);
-  let expanded = $state(false);
+  let expanded = $state(true);
   let minimized = $state(false);
   const minimizedState = writable(false);
   let compact = $state(false);
@@ -811,6 +811,10 @@
     { value: 'Garamond, serif', label: 'Garamond' },
     { value: '"Courier New", monospace', label: 'Courier' },
     { value: 'Monaco, monospace', label: 'Monaco' },
+    { value: '"Google Sans Code", monospace', label: 'Google Sans Code' },
+    { value: '"Homemade Apple", cursive', label: 'Homemade Apple' },
+    { value: '"Beth Ellen", cursive', label: 'Beth Ellen' },
+    { value: '"Inconsolata", monospace', label: 'Inconsolata' },
   ];
 
   const FONT_SIZES = ['12', '14', '16', '18', '20', '24', '32'];
@@ -1764,7 +1768,7 @@
     replyBodyError = null;
     pendingReplyBody = '';
     replyPrefillData = null;
-    expanded = false;
+    expanded = true;
     setMinimized(false);
     setCompact(false);
     showFormatMenu = false;
@@ -5188,6 +5192,35 @@
 {/if}
 
 <style>
+  @font-face {
+    font-family: "Google Sans Code";
+    src: url("/fonts/google-sans-code.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Homemade Apple";
+    src: url("/fonts/homemade-apple.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Beth Ellen";
+    src: url("/fonts/beth-ellen.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Inconsolata";
+    src: url("/fonts/inconsolata.ttf") format("truetype");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
   /* TipTap editor styles */
   :global(.rich-editor .ProseMirror) {
     outline: none;

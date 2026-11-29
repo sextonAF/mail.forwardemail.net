@@ -197,6 +197,9 @@
   import Forward from '@lucide/svelte/icons/forward';
   import Eye from '@lucide/svelte/icons/eye';
   import Download from '@lucide/svelte/icons/download';
+  import Printer from '@lucide/svelte/icons/printer';
+  import ExternalLink from '@lucide/svelte/icons/external-link';
+  import { openMessageDocument } from '../utils/turfology-message-document';
   import Star from '@lucide/svelte/icons/star';
   import Plus from '@lucide/svelte/icons/plus';
   import Check from '@lucide/svelte/icons/check';
@@ -675,6 +678,24 @@
     const text = messageTextPart.id === id && $messageBody ? messageTextPart.text : '';
     return messageViewFor(readerFormat, text);
   });
+  const openTurfologyMessage = (print = false) => {
+    const msg = $selectedMessage;
+    if (!msg || $messageLoading || $pgpLocked) {
+      showToast('Wait until the message is fully loaded and unlocked.', 'info');
+      return;
+    }
+    const result = openMessageDocument({
+      subject: msg.subject || '(No subject)',
+      from: displayAddresses(extractAddressList(msg, 'from')).join(', '),
+      to: displayAddresses(extractAddressList(msg, 'to')).join(', '),
+      cc: displayAddresses(extractAddressList(msg, 'cc')).join(', '),
+      date: formatReaderDate(msg.date),
+      html: $messageBody || '',
+      plainText: readerView.plainText,
+      text: readerView.text || '',
+    }, print);
+    if (!result) showToast('Allow pop-ups for this site and try again.', 'info');
+  };
   const showReaderFormatting = () => {
     formatOverride = { id: String($selectedMessage?.id ?? ''), format: 'html' };
   };
@@ -1796,7 +1817,7 @@
     unsub();
     unsub2();
     if (!total) return 0;
-    return Math.min(100, Math.round((used / total) * 100));
+    return Math.min(100, Math.round((used / total) * 1000) / 10);
   };
 
   let searchDebounceTimer = null;
@@ -6846,7 +6867,7 @@
         </div>
       {/if}
       <div
-        class="flex items-center gap-3 px-4 py-2 bg-muted/50 dark:bg-background"
+        class="relative flex items-center gap-3 px-4 py-2 bg-muted/50 dark:bg-background"
         style={isOffline
           ? 'padding-top: 0.5rem'
           : 'padding-top: max(0.5rem, env(safe-area-inset-top, 0px))'}
@@ -6946,6 +6967,7 @@
               {/if}
             </div>
           {/if}
+          <span class="turfology-header-wordmark hidden xl:block pointer-events-none absolute left-1/2 -translate-x-1/2" aria-label="Turfology">Turfology</span>
           <div class="inline-flex items-center gap-2.5 ml-auto shrink-0">
             {#if showHeaderCompose}
               <button
@@ -7403,7 +7425,7 @@
                 data-testid="sidebar-storage"
               >
                 <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <small>Storage</small>
+                  <small title="Mailbox storage reported by Forward Email">Mailbox storage</small>
                   <small>{storagePercent()}%</small>
                 </div>
                 <div class="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
@@ -9358,6 +9380,8 @@
                       </button>
                     {/if}
                   {/each}
+                  <button class={btn} type="button" aria-label="Print message" data-tooltip="Print message" data-tooltip-position="bottom" onclick={() => openTurfologyMessage(true)} disabled={$messageLoading || $pgpLocked}><Printer class={icon} /></button>
+                  {#if !big}<button class={btn} type="button" aria-label="Pop out message" data-tooltip="Pop out message" data-tooltip-position="bottom" onclick={() => openTurfologyMessage()} disabled={$messageLoading || $pgpLocked}><ExternalLink class={icon} /></button>{/if}
                 {/snippet}
                 {#if readerTopBar}
                   <!-- The subject header below pins to the same edge at the same
@@ -9393,6 +9417,7 @@
                         </button>
                       {/if}
                     </div>
+                    <button class="ml-auto inline-flex items-center justify-center h-11 w-11 hover:bg-accent" type="button" aria-label="Pop out message" data-tooltip="Pop out message" data-tooltip-position="bottom" onclick={() => openTurfologyMessage()} disabled={$messageLoading || $pgpLocked}><ExternalLink class="h-5 w-5" /></button>
                   </div>
                 {/if}
                 <div class="sticky top-0 z-20 bg-[var(--color-panel)] p-4 border-b border-border">
@@ -9625,6 +9650,8 @@
                               <Trash2 class="h-4 w-4" />
                               <span>Delete</span>
                             </button>
+                            <button type="button" class="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent" onclick={() => { actionMenuOpen = false; openTurfologyMessage(true); }} disabled={$messageLoading || $pgpLocked}><Printer class="h-4 w-4" /><span>Print</span></button>
+                            <button type="button" class="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent" onclick={() => { actionMenuOpen = false; openTurfologyMessage(); }} disabled={$messageLoading || $pgpLocked}><ExternalLink class="h-4 w-4" /><span>Pop out message</span></button>
                             {#if canDownloadOriginal}
                               <button
                                 type="button"
@@ -10940,6 +10967,21 @@
 {/if}
 
 <style>
+  @font-face {
+    font-family: "Turfology Ad Lib";
+    src: url("/fonts/turf-wordmark.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  .turfology-header-wordmark {
+    font-family: "Turfology Ad Lib", sans-serif;
+    font-size: 28pt;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--foreground, inherit);
+  }
+
   /* Reader body while a message loads: the skeleton sits on top and the
      content underneath keeps its layout, so the email frame is not torn down
      and rebuilt at a default height. */
