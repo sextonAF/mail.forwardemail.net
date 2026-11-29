@@ -227,7 +227,7 @@
 
   <Card.Root class="w-[92%] max-w-[480px]">
     <Card.Header class="items-center text-center">
-      <Card.Title class="text-5xl text-black dark:text-white"><span class="turfology-wordmark">Turfology</span></Card.Title>
+      <Card.Title class="w-full text-center text-black dark:text-white"><span class="turfology-wordmark">Turfology</span></Card.Title>
     </Card.Header>
 
     <Card.Content>
@@ -334,10 +334,12 @@
     font-display: swap;
   }
   .turfology-wordmark {
-    font-size: 75pt;
+    font-size: min(50pt, 12vw);
     line-height: 1.1;
-    display: inline-block;
-    max-width: 100%;
+    display: block;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
     font-family: "Turfology Ad Lib", sans-serif;
     font-weight: 400;
     font-style: normal;
