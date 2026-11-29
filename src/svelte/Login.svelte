@@ -334,6 +334,10 @@
     font-display: swap;
   }
   .turfology-wordmark {
+    font-size: 75pt;
+    line-height: 1.1;
+    display: inline-block;
+    max-width: 100%;
     font-family: "Turfology Ad Lib", sans-serif;
     font-weight: 400;
     font-style: normal;
